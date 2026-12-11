@@ -663,28 +663,30 @@
       max-width: 170px;
     }
 
-    /* Upload Dropzone */
-    .upload-zone {
+    /* Upload Button */
+    .upload-btn {
+      width: 100%;
       cursor: pointer;
-      border: 1px dashed var(--hairline-strong);
+      border: 1px solid var(--hairline-strong);
       border-radius: 6px;
-      padding: 0.8rem 0.9rem;
+      padding: 0.62rem 0.9rem;
       text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-      background: var(--bg-subtle);
-      transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
-    }
-
-    .upload-zone:hover,
-    .upload-zone.dragover {
-      border-color: var(--accent-orange);
-      color: var(--ink);
-    }
-
-    .upload-zone strong {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
       font-weight: 500;
+      letter-spacing: -0.01em;
       color: var(--ink);
+      background: var(--bg-subtle);
+      transition: border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+    }
+
+    .upload-btn:hover {
+      border-color: var(--ink);
+      background: var(--surface-hover);
+    }
+
+    .upload-btn:active {
+      transform: scale(0.99);
     }
 
     /* Hairline Range Sliders */
@@ -1201,10 +1203,8 @@
                 <span class="group-heading">Source Image</span>
                 <span class="control-val" id="uploadStatus">No file</span>
               </div>
-              <div class="upload-zone" id="dropzone" tabindex="0" role="button" aria-label="Upload card image">
-                <strong>Click or drop an image</strong> (PNG, JPG, WebP)
-                <input type="file" id="fileInput" accept="image/*" style="display:none;">
-              </div>
+              <button type="button" class="upload-btn" id="uploadBtn">Upload image</button>
+              <input type="file" id="fileInput" accept="image/*" style="display:none;">
             </div>
 
             <!-- 2. IMAGE PROCESSING -->
@@ -1379,7 +1379,7 @@
               <span class="view-badge">63 : 88</span>
             </div>
             <div class="view-stage">
-              <div class="placeholder" id="origPlaceholder">Drop or select an image to begin</div>
+              <div class="placeholder" id="origPlaceholder">Upload an image to begin</div>
               <canvas id="origCanvas" style="display:none;"></canvas>
             </div>
           </div>
@@ -1985,21 +1985,11 @@
       reader.readAsDataURL(file);
     }
 
-    const dropzone = document.getElementById('dropzone');
+    const uploadBtn = document.getElementById('uploadBtn');
     const fileInput = document.getElementById('fileInput');
-    dropzone.addEventListener('click', () => fileInput.click());
-    dropzone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        fileInput.click();
-      }
-    });
-    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    uploadBtn.addEventListener('click', () => {
+      fileInput.value = '';
+      fileInput.click();
     });
     fileInput.addEventListener('change', (e) => {
       if (e.target.files.length) handleFile(e.target.files[0]);
@@ -2067,6 +2057,16 @@
         baseLayers: s.baseLayers,
         snapped: s.totalMm
       };
+    }
+
+    function refreshPrintReadouts() {
+      const g = printGeometry();
+      const layersEl = document.getElementById('layersReadout');
+      if (layersEl) {
+        layersEl.textContent = `${g.layers}L (${g.engraveLayers} art + ${g.baseLayers} base) · ${g.snapped.toFixed(2)} mm`;
+      }
+      const dims = document.getElementById('cardDims');
+      if (dims) dims.textContent = `63 × 88 × ${g.snapped.toFixed(2)} mm`;
     }
 
     function bindPair(rangeId, numId, fillId) {
