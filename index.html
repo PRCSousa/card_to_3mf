@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card to 3MF — prcsousa</title>
+  <meta name="description"
+    content="Convert any image into a watertight, face-down bi-color 3D-printable card (.3mf) entirely in your browser.">
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="js/theme-init.js"></script>
+  <style>
+    /* Modern Minimalist Design Tokens — synced with prcsousa.github.io */
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #fafafa;
+      --bg-surface: rgba(255, 255, 255, 0.84);
+      --bg-glass: rgba(255, 255, 255, 0.76);
+      --ink: #111111;
+      --ink-secondary: #34343a;
+      --muted: #686870;
+      --hairline: rgba(17, 17, 17, 0.09);
+      --hairline-strong: rgba(17, 17, 17, 0.2);
+      --stage-dot: rgba(17, 17, 17, 0.09);
+      --card-shadow: 0 1px 2px rgba(17, 17, 17, 0.06), 0 14px 34px rgba(17, 17, 17, 0.12);
+      --accent-orange: #ff4d1a;
+      --accent-violet: #7b3fe4;
+      --selection-bg: rgba(123, 63, 228, 0.14);
+      --danger-border: rgba(217, 45, 32, 0.35);
+      --danger-bg: rgba(217, 45, 32, 0.07);
+      --danger-ink: #b42318;
+
+      --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --page-gutter: clamp(1.25rem, 3.4vw, 2.75rem);
+      --studio-max: 1280px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+      color-scheme: light;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0b0d;
+      --bg-subtle: #121216;
+      --bg-surface: rgba(18, 18, 22, 0.82);
+      --bg-glass: rgba(11, 11, 13, 0.78);
+      --ink: #f4f4f6;
+      --ink-secondary: #c7c7cf;
+      --muted: #8c8c96;
+      --hairline: rgba(244, 244, 246, 0.1);
+      --hairline-strong: rgba(244, 244, 246, 0.24);
+      --stage-dot: rgba(244, 244, 246, 0.08);
+      --card-shadow: 0 0 0 1px rgba(244, 244, 246, 0.1), 0 16px 38px rgba(0, 0, 0, 0.65);
+      --selection-bg: rgba(255, 77, 26, 0.24);
+      --danger-border: rgba(248, 113, 113, 0.4);
+      --danger-bg: rgba(248, 113, 113, 0.12);
+      --danger-ink: #fca5a5;
+
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b0b0d;
+        --bg-subtle: #121216;
+        --bg-surface: rgba(18, 18, 22, 0.82);
+        --bg-glass: rgba(11, 11, 13, 0.78);
+        --ink: #f4f4f6;
+        --ink-secondary: #c7c7cf;
+        --muted: #8c8c96;
+        --hairline: rgba(244, 244, 246, 0.1);
+        --hairline-strong: rgba(244, 244, 246, 0.24);
+        --stage-dot: rgba(244, 244, 246, 0.08);
+        --card-shadow: 0 0 0 1px rgba(244, 244, 246, 0.1), 0 16px 38px rgba(0, 0, 0, 0.65);
+        --selection-bg: rgba(255, 77, 26, 0.24);
+        --danger-border: rgba(248, 113, 113, 0.4);
+        --danger-bg: rgba(248, 113, 113, 0.12);
+        --danger-ink: #fca5a5;
+
+        color-scheme: dark;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.55;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.35s var(--ease-out), color 0.35s var(--ease-out);
+    }
+
+    ::selection {
+      background: var(--selection-bg);
+      color: var(--ink);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 1.5px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    /* Ambient WebGL Ribbon Canvas */
+    .ribbon-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body.ribbon--fallback::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 42% 30% at 68% 24%, rgba(123, 63, 228, 0.22) 0%, rgba(123, 63, 228, 0) 70%),
+        radial-gradient(ellipse 46% 32% at 74% 38%, rgba(255, 77, 26, 0.24) 0%, rgba(255, 77, 26, 0) 72%);
+      transform: rotate(-28deg);
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Shared Sticky Header (mirrors prcsousa.github.io) */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      width: 100%;
+      isolation: isolate;
+    }
+
+    .site-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+      opacity: var(--header-opacity, 0);
+      transition:
+        opacity 0.28s var(--ease-out),
+        background-color 0.35s var(--ease-out),
+        border-color 0.35s var(--ease-out);
+      will-change: opacity;
+    }
+
+    .site-header-inner {
+      width: 100%;
+      max-width: calc(var(--studio-max) + 2 * var(--page-gutter));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: clamp(0.9rem, 1.9vw, 1.25rem) var(--page-gutter);
+    }
+
+    .wordmark-group {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .wordmark {
+      font-family: var(--font-display);
+      font-size: 0.96875rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .wordmark:hover {
+      opacity: 0.65;
+    }
+
+    .wordmark-sep {
+      color: var(--hairline-strong);
+      font-size: 0.85rem;
+      user-select: none;
+    }
+
+    .wordmark-sub {
+      font-size: 0.835rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .site-header-right {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+    }
+
+    .site-nav-link {
+      font-size: 0.835rem;
+      font-weight: 450;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+      transition: color 0.2s ease;
+    }
+
+    .site-nav-link:hover,
+    .site-nav-link.is-active {
+      color: var(--ink);
+    }
+
+    .site-nav-link.is-active {
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 6px;
+      text-decoration-color: var(--ink);
+    }
+
+    .theme-dot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      margin: -11px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 999px;
+    }
+
+    .theme-dot::after {
+      content: "";
+      display: block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: var(--ink);
+      transition: transform 0.25s var(--ease-out), background-color 0.3s ease;
+    }
+
+    .theme-dot:hover::after {
+      transform: scale(1.22);
+    }
+
+    .theme-dot:active::after {
+      transform: scale(0.92);
+    }
+
+    /* Main Container */
+    .studio-main {
+      flex: 1;
+      width: 100%;
+      max-width: calc(var(--studio-max) + 2 * var(--page-gutter));
+      margin: 0 auto;
+      padding: 0.4rem var(--page-gutter) 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Compact Editorial Title Strip */
+    .studio-intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .studio-intro-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .studio-eyebrow {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.6rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-orange);
+      flex-shrink: 0;
+    }
+
+    .meta-sep {
+      color: var(--hairline-strong);
+      user-select: none;
+    }
+
+    .studio-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .studio-dims {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+
+    /* Studio Grid */
+    .studio-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    /* Controls Sidebar Panel */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: background-color 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
+    }
+
+    .controls-scroll {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .control-group {
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .group-heading {
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+    }
+
+    .control-label {
+      color: var(--ink);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    /* Upload Dropzone */
+    .upload-zone {
+      cursor: pointer;
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 6px;
+      padding: 0.8rem 0.9rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg-subtle);
+      transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--accent-orange);
+      color: var(--ink);
+    }
+
+    .upload-zone strong {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Hairline Range Sliders */
+    .slider-wrap {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 2px;
+      width: 100%;
+      background: var(--hairline-strong);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: 999px;
+    }
+
+    .slider-wrap input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-runnable-track {
+      height: 2px;
+      background: transparent;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--hairline-strong);
+      transition: transform 0.18s var(--ease-out);
+    }
+
+    .slider-wrap input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+
+    .slider-wrap input[type="range"]::-moz-range-track {
+      height: 2px;
+      background: transparent;
+    }
+
+    .slider-wrap input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--hairline-strong);
+      transition: transform 0.18s var(--ease-out);
+    }
+
+    /* Inline Option Row & Pills */
+    .row-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      background: transparent;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 999px;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 500;
+      padding: 0.22rem 0.62rem;
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+
+    .btn-pill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .btn-pill.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+    }
+
+    .nozzle-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.35rem;
+    }
+
+    .nozzle-row .btn-pill {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      padding: 0.28rem 0;
+      text-align: center;
+      border-radius: 5px;
+    }
+
+    /* Color Swatches */
+    .color-pickers {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .color-chip input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .color-chip input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .color-chip input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    .color-chip input[type="color"]::-moz-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    /* Linked Number Inputs */
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .num-input {
+      width: 58px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 4px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      padding: 0.14rem 0.4rem;
+      text-align: right;
+      transition: border-color 0.2s ease;
+    }
+
+    .num-input:focus {
+      border-color: var(--ink);
+      outline: none;
+    }
+
+    .snap-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding-top: 0.15rem;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .snap-meta strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Export Action Footer */
+    .controls-footer {
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .export-error {
+      display: none;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--danger-border);
+      border-radius: 6px;
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+      font-size: 0.76rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .export-error.visible {
+      display: block;
+    }
+
+    .export-btn {
+      width: 100%;
+      background: var(--ink);
+      color: var(--bg);
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      padding: 0.72rem 1rem;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out), background-color 0.2s ease;
+    }
+
+    .export-btn:hover:not(:disabled) {
+      opacity: 0.86;
+    }
+
+    .export-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .export-btn:disabled {
+      background: var(--bg-subtle);
+      border-color: var(--hairline);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Viewports */
+    .viewport-area {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.15rem;
+      position: sticky;
+      top: 4.5rem;
+    }
+
+    .view-card {
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: clamp(380px, 68vh, 660px);
+      transition: background-color 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
+    }
+
+    .view-header {
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .view-title {
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .view-badge {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .view-badge--accent {
+      color: var(--accent-orange);
+    }
+
+    .view-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+      background-color: var(--bg-subtle);
+      background-image: radial-gradient(var(--stage-dot) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .view-stage canvas {
+      max-width: 100%;
+      max-height: clamp(320px, 58vh, 580px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: -0.005em;
+    }
+
+    /* Shared Footer (mirrors prcsousa.github.io) */
+    .site-footer {
+      width: 100%;
+      max-width: calc(var(--studio-max) + 2 * var(--page-gutter));
+      margin: 0 auto;
+      padding: 1.25rem var(--page-gutter) clamp(1.75rem, 4vh, 2.75rem);
+    }
+
+    .site-footer-inner {
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 2rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      transition: color 0.2s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1060px) {
+      .studio-grid {
+        grid-template-columns: 330px minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .viewport-area {
+        position: static;
+        order: -1;
+      }
+
+      .view-card {
+        min-height: 340px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .viewport-area {
+        grid-template-columns: 1fr;
+      }
+
+      .site-header-right {
+        gap: 1.15rem;
+      }
+
+      .site-nav {
+        gap: 0.9rem;
+      }
+
+      .wordmark-sep,
+      .wordmark-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="ribbon-canvas" class="ribbon-canvas" data-ribbon-mode="ambient" aria-hidden="true"></canvas>
+
+  <div class="page-shell">
+    <header class="site-header" data-site-header>
+      <div class="site-header-inner">
+        <div class="wordmark-group">
+          <a class="wordmark" href="https://prcsousa.github.io/">prcsousa</a>
+          <span class="wordmark-sep" aria-hidden="true">/</span>
+          <span class="wordmark-sub">Card to 3MF</span>
+        </div>
+        <div class="site-header-right">
+          <nav class="site-nav" aria-label="Primary navigation">
+            <a href="https://prcsousa.github.io/" class="site-nav-link">Profile</a>
+            <a href="https://prcsousa.github.io/projects.html" class="site-nav-link">Projects</a>
+            <a href="https://prcsousa.github.io/blog.html" class="site-nav-link">Blog</a>
+          </nav>
+          <button type="button" class="theme-dot" data-theme-toggle aria-label="Switch theme"
+            aria-pressed="false"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="studio-main">
+      <section class="studio-intro">
+        <div class="studio-intro-left">
+          <h1 class="studio-title">Card to 3MF</h1>
+        </div>
+      </section>
+
+      <div class="studio-grid">
+        <!-- SIDEBAR CONTROLS -->
+        <aside class="controls-panel" aria-label="Card settings">
+          <div class="controls-scroll">
+
+            <!-- 1. SOURCE IMAGE -->
+            <div class="control-group">
+              <div class="control-top">
+                <span class="group-heading">Source Image</span>
+                <span class="control-val" id="uploadStatus">No file</span>
+              </div>
+              <div class="upload-zone" id="dropzone" tabindex="0" role="button" aria-label="Upload card image">
+                <strong>Click or drop an image</strong> (PNG, JPG, WebP)
+                <input type="file" id="fileInput" accept="image/*" style="display:none;">
+              </div>
+            </div>
+
+            <!-- 2. IMAGE PROCESSING -->
+            <div class="control-group">
+              <span class="group-heading">Artwork Threshold</span>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Bimodal cutoff</span>
+                  <span class="control-val" id="threshReadout">128</span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="threshFill" style="width: 50%;"></div>
+                  </div>
+                  <input type="range" id="threshold" min="1" max="254" value="128"
+                    aria-label="Bimodal cutoff threshold">
+                </div>
+                <div class="row-options">
+                  <div class="pill-group">
+                    <button type="button" class="btn-pill active" id="otsuBtn">Auto Otsu</button>
+                    <button type="button" class="btn-pill" id="invertBtn">Invert</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Contrast</span>
+                  <span class="control-val" id="contrastReadout">1.00&times;</span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="contrastFill" style="width: 28.6%;"></div>
+                  </div>
+                  <input type="range" id="contrast" min="0.4" max="2.5" step="0.05" value="1.0"
+                    aria-label="Contrast gain">
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Brightness</span>
+                  <span class="control-val" id="brightReadout">+0</span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="brightFill" style="width: 50%;"></div>
+                  </div>
+                  <input type="range" id="brightness" min="-100" max="100" step="1" value="0"
+                    aria-label="Brightness shift">
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. CARD FRAME & FILAMENT COLORS -->
+            <div class="control-group">
+              <span class="group-heading">Card Geometry &amp; Colors</span>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Perimeter border</span>
+                  <span class="control-val" id="borderReadout">0.00 mm</span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="borderFill" style="width: 0%;"></div>
+                  </div>
+                  <input type="range" id="borderMm" min="0" max="4.0" step="0.25" value="0.0"
+                    aria-label="Perimeter border in millimeters">
+                </div>
+              </div>
+
+              <div class="row-options">
+                <button type="button" class="btn-pill active" id="cornerBtn">3 mm corners</button>
+                <div class="color-pickers">
+                  <label class="color-chip"><input type="color" id="colorDark" value="#111111">Base</label>
+                  <label class="color-chip"><input type="color" id="colorLight" value="#f5f5f5">Art</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. SLICER / PRINT PROFILE -->
+            <div class="control-group">
+              <span class="group-heading">Print Profile</span>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Nozzle diameter</span>
+                  <span class="control-val" id="nozzleReadout">0.40 mm</span>
+                </div>
+                <div class="nozzle-row">
+                  <button type="button" class="btn-pill nozzle-opt" data-nozzle="0.2">0.20</button>
+                  <button type="button" class="btn-pill nozzle-opt" data-nozzle="0.25">0.25</button>
+                  <button type="button" class="btn-pill nozzle-opt active" data-nozzle="0.4">0.40</button>
+                  <button type="button" class="btn-pill nozzle-opt" data-nozzle="0.6">0.60</button>
+                  <button type="button" class="btn-pill nozzle-opt" data-nozzle="0.8">0.80</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">First layer height</span>
+                  <span class="num-wrap">
+                    <input class="num-input" type="number" id="flhNum" min="0.04" max="0.4" step="0.01" value="0.20"
+                      aria-label="First layer height in millimeters">mm
+                  </span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="flhFill" style="width: 44.4%;"></div>
+                  </div>
+                  <input type="range" id="firstLayerHeight" min="0.04" max="0.4" step="0.01" value="0.20"
+                    aria-label="First layer height slider">
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Layer height</span>
+                  <span class="num-wrap">
+                    <input class="num-input" type="number" id="lhNum" min="0.04" max="0.36" step="0.01" value="0.20"
+                      aria-label="Layer height in millimeters">mm
+                  </span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="lhFill" style="width: 50%;"></div>
+                  </div>
+                  <input type="range" id="layerHeight" min="0.04" max="0.36" step="0.01" value="0.20"
+                    aria-label="Layer height slider">
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-top">
+                  <span class="control-label">Card thickness</span>
+                  <span class="num-wrap">
+                    <input class="num-input" type="number" id="thNum" min="0.2" max="1.2" step="0.05" value="0.40"
+                      aria-label="Card thickness in millimeters">mm
+                  </span>
+                </div>
+                <div class="slider-wrap">
+                  <div class="bar-track">
+                    <div class="bar-fill" id="thFill" style="width: 20%;"></div>
+                  </div>
+                  <input type="range" id="thickness" min="0.2" max="1.2" step="0.05" value="0.40"
+                    aria-label="Card thickness slider">
+                </div>
+              </div>
+
+              <div class="snap-meta">
+                <span>Snap: <strong id="layersReadout">2L (1 art + 1 base) &middot; 0.40 mm</strong></span>
+                <span>Face-down &darr;</span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="controls-footer">
+            <div class="export-error" id="exportError" role="alert"></div>
+            <button type="button" class="export-btn" id="exportBtn" disabled>Export 3MF Model</button>
+            <span class="privacy-note">Processed locally. Your images never leave your device.</span>
+          </div>
+        </aside>
+
+        <!-- VIEWPORTS -->
+        <section class="viewport-area" aria-label="Card previews">
+          <div class="view-card">
+            <div class="view-header">
+              <span class="view-title">Original Source</span>
+              <span class="view-badge">63 : 88</span>
+            </div>
+            <div class="view-stage">
+              <div class="placeholder" id="origPlaceholder">Drop or select an image to begin</div>
+              <canvas id="origCanvas" style="display:none;"></canvas>
+            </div>
+          </div>
+
+          <div class="view-card">
+            <div class="view-header">
+              <span class="view-title">Live Vector Preview</span>
+              <span class="view-badge view-badge--accent" id="modeIndicator">Otsu active</span>
+            </div>
+            <div class="view-stage">
+              <div class="placeholder" id="quantPlaceholder">Preview appears here</div>
+              <canvas id="quantCanvas" style="display:none;"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>&copy; 2026 Pedro Sousa</span>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="https://prcsousa.github.io/">Profile</a>
+          <a href="https://prcsousa.github.io/projects.html">Projects</a>
+          <a href="https://prcsousa.github.io/blog.html">Blog</a>
+          <a href="https://github.com/PRCSousa" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://scholar.google.com/citations?user=t_PY9FUAAAAJ&hl=en" target="_blank"
+            rel="noreferrer">Scholar</a>
+          <a href="https://www.linkedin.com/in/pedrosousa084/" target="_blank" rel="noreferrer">LinkedIn</a>
+          <a href="mailto:pedrosousa084@hotmail.com">Email</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/ribbon-shader.js" defer></script>
+  <script src="js/earcut.min.js"></script>
+  <script src="js/card3mf.js"></script>
+  <script>
+    // ================= THEME & HEADER SCROLL (synced with prcsousa.github.io) =================
+    (function () {
+      const STORAGE_KEY = 'prcsousa-theme';
+
+      function isDarkTheme() {
+        const attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'dark') return true;
+        if (attr === 'light') return false;
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+
+      function syncThemeButtons() {
+        const dark = isDarkTheme();
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+          const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+        });
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        syncThemeButtons();
+      }
+
+      syncThemeButtons();
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = isDarkTheme() ? 'light' : 'dark';
+          try { window.localStorage.setItem(STORAGE_KEY, next); } catch (_) { }
+          applyTheme(next);
+        });
+      });
+
+      if (window.matchMedia) {
+        const q = window.matchMedia('(prefers-color-scheme: dark)');
+        if (typeof q.addEventListener === 'function') {
+          q.addEventListener('change', (ev) => {
+            let saved = null;
+            try { saved = window.localStorage.getItem(STORAGE_KEY); } catch (_) { }
+            if (saved !== 'dark' && saved !== 'light') {
+              applyTheme(ev.matches ? 'dark' : 'light');
+            }
+          });
+        }
+      }
+
+      const header = document.querySelector('[data-site-header]');
+      if (header) {
+        let raf = false;
+        const update = () => {
+          raf = false;
+          const y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+          const t = Math.min(1, y / 72);
+          const eased = t * t * (3 - 2 * t);
+          header.style.setProperty('--header-opacity', eased.toFixed(3));
+        };
+        update();
+        window.addEventListener('scroll', () => {
+          if (!raf) { raf = true; requestAnimationFrame(update); }
+        }, { passive: true });
+      }
+    })();
+
+    // ================= CARD TO 3MF STUDIO =================
+    const PREVIEW_W = 945;
+    const PREVIEW_H = 1320;
+    const PX_PER_MM = PREVIEW_W / Card3MF.CARD_WIDTH_MM;
+    const TOTAL_PIXELS = PREVIEW_W * PREVIEW_H;
+
+    let loadedImage = null;
+    let baseGrayPixels = null;
+    let cornerAlphaMask = null;
+    let cachedInnerClipKey = null;
+    let cachedInnerClipMask = null;
+    let autoOtsu = true;
+    let invertColors = false;
+    let roundedCorners = true;
+    let nozzleMm = 0.4;
+    let previewRafId = null;
+
+    // Background Web Worker for non-blocking 3MF compilation (falls back cleanly on file://)
+    let exportWorker = null;
+    let workerDisabled = (location.protocol === 'file:' || typeof Worker === 'undefined');
+    let nextJobId = 1;
+    const pendingJobs = new Map();
+
+    function getExportWorker() {
+      if (workerDisabled) return null;
+      if (exportWorker) return exportWorker;
+      try {
+        exportWorker = new Worker('js/card3mf-worker.js');
+        exportWorker.onmessage = (e) => {
+          const { id, ok, zipBuffer, filename, stats, error } = e.data;
+          const job = pendingJobs.get(id);
+          if (!job) return;
+          pendingJobs.delete(id);
+          if (ok) job.resolve({ zipBytes: new Uint8Array(zipBuffer), filename, stats });
+          else job.reject(new Error(error || '3MF compilation failed.'));
+        };
+        exportWorker.onerror = (err) => {
+          workerDisabled = true;
+          exportWorker = null;
+          for (const job of pendingJobs.values()) {
+            job.reject(new Error(err.message || 'Worker failed.'));
+          }
+          pendingJobs.clear();
+        };
+        return exportWorker;
+      } catch (_) {
+        workerDisabled = true;
+        return null;
+      }
+    }
+
+    // Reusable scratch buffers for allocation-free live preview
+    const _adjGray = new Uint8Array(TOTAL_PIXELS);
+    const _maskBufA = new Uint8Array(TOTAL_PIXELS);
+    const _maskBufB = new Uint8Array(TOTAL_PIXELS);
+    const _visited = new Uint8Array(TOTAL_PIXELS);
+    const _stack = new Int32Array(TOTAL_PIXELS);
+    const _comp = new Int32Array(TOTAL_PIXELS);
+
+    const origCanvas = document.getElementById('origCanvas');
+    const quantCanvas = document.getElementById('quantCanvas');
+    origCanvas.width = PREVIEW_W;
+    origCanvas.height = PREVIEW_H;
+    quantCanvas.width = PREVIEW_W;
+    quantCanvas.height = PREVIEW_H;
+
+    const origCtx = origCanvas.getContext('2d');
+    const quantCtx = quantCanvas.getContext('2d');
+
+    function showExportError(msg) {
+      const el = document.getElementById('exportError');
+      if (!msg) {
+        el.textContent = '';
+        el.classList.remove('visible');
+      } else {
+        el.textContent = msg;
+        el.classList.add('visible');
+      }
+    }
+
+    function buildCardMask(rounded, marginPx = 0) {
+      const rPx = rounded ? Card3MF.CORNER_RADIUS_MM * PX_PER_MM : 0;
+      return Card3MF.createRoundedCardMask(PREVIEW_W, PREVIEW_H, rPx, marginPx);
+    }
+
+    function getInnerClipMask(rounded, borderMm) {
+      const workNozzlePx = nozzleMm * Card3MF.SCALE_PX_PER_MM;
+      const artEpsilonPx = Math.max(0.75, Math.round(workNozzlePx * 0.15 * 100) / 100);
+      const minSafeMarginMm = Math.ceil(artEpsilonPx + 1.75) / Card3MF.SCALE_PX_PER_MM;
+      const effectiveBorderMm = Math.max(minSafeMarginMm, borderMm);
+      const marginPx = Math.round(effectiveBorderMm * PX_PER_MM);
+      const key = `${rounded ? 1 : 0}|${marginPx}`;
+      if (key !== cachedInnerClipKey) {
+        cachedInnerClipMask = buildCardMask(rounded, marginPx);
+        cachedInnerClipKey = key;
+      }
+      return cachedInnerClipMask;
+    }
+
+    cornerAlphaMask = buildCardMask(true, 0);
+
+    function computeOtsuThreshold(hist, totalPixels) {
+      if (totalPixels <= 0) return 128;
+      let sum = 0;
+      for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sumB = 0, wB = 0, wF = 0, maxVar = -1, bestThresh = 128;
+
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        wF = totalPixels - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const betweenVar = wB * wF * (mB - mF) * (mB - mF);
+        if (betweenVar > maxVar) {
+          maxVar = betweenVar;
+          bestThresh = t;
+        }
+      }
+      return bestThresh;
+    }
+
+    function hexToRgb(hex) {
+      const v = parseInt(hex.slice(1), 16);
+      return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    }
+
+    function updateBarFill(inputEl, fillId) {
+      const min = parseFloat(inputEl.min);
+      const max = parseFloat(inputEl.max);
+      const val = Math.min(Math.max(parseFloat(inputEl.value), min), max);
+      const pct = ((val - min) / (max - min)) * 100;
+      document.getElementById(fillId).style.width = `${pct.toFixed(1)}%`;
+    }
+
+    // O(W*H) sliding-window binary morphology for fast interactive preview
+    function windowPassBinary(src, dst, w, hgt, half, isErode, horizontal) {
+      const outerLen = horizontal ? hgt : w;
+      const lineLen = horizontal ? w : hgt;
+      const stride = horizontal ? 1 : w;
+      const outerStride = horizontal ? w : 1;
+
+      for (let a = 0; a < outerLen; a++) {
+        const base = a * outerStride;
+        let lo = 0;
+        let hi = Math.min(lineLen - 1, half);
+        let count = 0;
+        for (let k = lo; k <= hi; k++) {
+          if (src[base + k * stride] > 0) count++;
+        }
+
+        for (let b = 0; b < lineLen; b++) {
+          const winLen = hi - lo + 1;
+          dst[base + b * stride] = isErode
+            ? (count === winLen ? 255 : 0)
+            : (count > 0 ? 255 : 0);
+
+          const nextHi = b + 1 + half;
+          if (nextHi < lineLen) {
+            hi = nextHi;
+            if (src[base + hi * stride] > 0) count++;
+          }
+          const nextLo = b + 1 - half;
+          if (nextLo > lo) {
+            if (src[base + lo * stride] > 0) count--;
+            lo = nextLo;
+          }
+        }
+      }
+    }
+
+    function morphStep(src, tmp, dst, w, hgt, half, isErode) {
+      windowPassBinary(src, tmp, w, hgt, half, isErode, true);
+      windowPassBinary(tmp, dst, w, hgt, half, isErode, false);
+    }
+
+    function removeTinyComponentsPreview(bin, w, hgt, minAreaPx2, targetVal) {
+      if (minAreaPx2 <= 0) return;
+      _visited.fill(0);
+      const fillVal = 255 - targetVal;
+      const total = w * hgt;
+
+      for (let idx = 0; idx < total; idx++) {
+        if (_visited[idx] || bin[idx] !== targetVal) continue;
+        let sp = 0;
+        let compLen = 0;
+        _visited[idx] = 1;
+        _stack[sp++] = idx;
+
+        while (sp > 0) {
+          const cur = _stack[--sp];
+          _comp[compLen++] = cur;
+          const cx = cur % w;
+          const cy = (cur - cx) / w;
+          const y0 = cy > 0 ? cy - 1 : 0;
+          const y1 = cy + 1 < hgt ? cy + 1 : hgt - 1;
+          const x0 = cx > 0 ? cx - 1 : 0;
+          const x1 = cx + 1 < w ? cx + 1 : w - 1;
+
+          for (let ny = y0; ny <= y1; ny++) {
+            const row = ny * w;
+            for (let nx = x0; nx <= x1; nx++) {
+              const nIdx = row + nx;
+              if (!_visited[nIdx] && bin[nIdx] === targetVal) {
+                _visited[nIdx] = 1;
+                _stack[sp++] = nIdx;
+              }
+            }
+          }
+        }
+
+        if (compLen < minAreaPx2) {
+          for (let i = 0; i < compLen; i++) {
+            bin[_comp[i]] = fillVal;
+          }
+        }
+      }
+    }
+
+    function schedulePreview() {
+      if (previewRafId !== null) return;
+      previewRafId = requestAnimationFrame(() => {
+        previewRafId = null;
+        renderInstantPreview();
+      });
+    }
+
+    function renderInstantPreview() {
+      if (!baseGrayPixels) return;
+
+      const contrast = parseFloat(document.getElementById('contrast').value);
+      const brightness = parseFloat(document.getElementById('brightness').value);
+      const borderMm = parseFloat(document.getElementById('borderMm').value);
+      const innerClipMask = getInnerClipMask(roundedCorners, borderMm);
+
+      const [dR, dG, dB] = hexToRgb(document.getElementById('colorDark').value);
+      const [lR, lG, lB] = hexToRgb(document.getElementById('colorLight').value);
+
+      const hist = new Uint32Array(256);
+      let validPixels = 0;
+
+      for (let i = 0; i < TOTAL_PIXELS; i++) {
+        let v = (baseGrayPixels[i] - 128.0) * contrast + 128.0 + brightness;
+        v = v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+        if (invertColors) v = 255 - v;
+        _adjGray[i] = v;
+        if (cornerAlphaMask[i]) {
+          hist[v]++;
+          validPixels++;
+        }
+      }
+
+      const threshInput = document.getElementById('threshold');
+      let thresh = parseInt(threshInput.value, 10);
+      if (autoOtsu) {
+        thresh = computeOtsuThreshold(hist, validPixels);
+        threshInput.value = thresh;
+      }
+      updateBarFill(threshInput, 'threshFill');
+      document.getElementById('threshReadout').textContent = thresh;
+
+      for (let i = 0; i < TOTAL_PIXELS; i++) {
+        _maskBufA[i] = (innerClipMask[i] && _adjGray[i] > thresh) ? 255 : 0;
+      }
+
+      const kPx = Math.max(3, Math.round(nozzleMm * PX_PER_MM * 0.5) | 1);
+      const half = Math.floor(kPx / 2);
+      if (half >= 1) {
+        morphStep(_maskBufA, _maskBufB, _maskBufA, PREVIEW_W, PREVIEW_H, half, true);
+        morphStep(_maskBufA, _maskBufB, _maskBufA, PREVIEW_W, PREVIEW_H, half, false);
+        morphStep(_maskBufA, _maskBufB, _maskBufA, PREVIEW_W, PREVIEW_H, half, false);
+        morphStep(_maskBufA, _maskBufB, _maskBufA, PREVIEW_W, PREVIEW_H, half, true);
+      }
+
+      const nozzlePx = nozzleMm * PX_PER_MM;
+      const minIslandPx2 = (nozzlePx * nozzlePx) * 1.5;
+      removeTinyComponentsPreview(_maskBufA, PREVIEW_W, PREVIEW_H, minIslandPx2, 255);
+      removeTinyComponentsPreview(_maskBufA, PREVIEW_W, PREVIEW_H, minIslandPx2, 0);
+
+      const outImg = quantCtx.createImageData(PREVIEW_W, PREVIEW_H);
+      const dst = outImg.data;
+
+      for (let i = 0; i < TOTAL_PIXELS; i++) {
+        const p = i * 4;
+        if (cornerAlphaMask[i] === 0) {
+          dst[p + 3] = 0;
+          continue;
+        }
+        const isLight = innerClipMask[i] > 0 && _maskBufA[i] > 127;
+        if (isLight) {
+          dst[p] = lR; dst[p + 1] = lG; dst[p + 2] = lB; dst[p + 3] = 255;
+        } else {
+          dst[p] = dR; dst[p + 1] = dG; dst[p + 2] = dB; dst[p + 3] = 255;
+        }
+      }
+      quantCtx.putImageData(outImg, 0, 0);
+    }
+
+    function renderCroppedGrayscale(img, w, h, targetCtx = null) {
+      let ctx = targetCtx;
+      if (!ctx) {
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        ctx = off.getContext('2d');
+      }
+      const targetAspect = w / h;
+      const imgAspect = img.width / img.height;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+
+      if (imgAspect > targetAspect) {
+        sw = img.height * targetAspect;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / targetAspect;
+        sy = (img.height - sh) / 2;
+      }
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+
+      const srcData = ctx.getImageData(0, 0, w, h).data;
+      const gray = new Float32Array(w * h);
+      for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+        gray[i] = 0.299 * srcData[j] + 0.587 * srcData[j + 1] + 0.114 * srcData[j + 2];
+      }
+      return gray;
+    }
+
+    function setOtsuState(active) {
+      autoOtsu = active;
+      const btn = document.getElementById('otsuBtn');
+      const indicator = document.getElementById('modeIndicator');
+      btn.classList.toggle('active', active);
+      indicator.textContent = active ? 'Otsu active' : 'Manual cutoff';
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      showExportError('');
+      const reader = new FileReader();
+      reader.onerror = () => showExportError('Could not read the selected file.');
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => showExportError('Unsupported or corrupted image file.');
+        img.onload = () => {
+          loadedImage = img;
+          baseGrayPixels = renderCroppedGrayscale(img, PREVIEW_W, PREVIEW_H, origCtx);
+
+          origCanvas.style.display = 'block';
+          quantCanvas.style.display = 'block';
+          document.getElementById('origPlaceholder').style.display = 'none';
+          document.getElementById('quantPlaceholder').style.display = 'none';
+          document.getElementById('exportBtn').disabled = false;
+          document.getElementById('uploadStatus').textContent = file.name;
+
+          setOtsuState(true);
+          renderInstantPreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    document.getElementById('threshold').addEventListener('input', () => {
+      setOtsuState(false);
+      schedulePreview();
+    });
+
+    document.getElementById('otsuBtn').addEventListener('click', () => {
+      setOtsuState(true);
+      schedulePreview();
+    });
+
+    document.getElementById('invertBtn').addEventListener('click', (e) => {
+      invertColors = !invertColors;
+      e.target.classList.toggle('active', invertColors);
+      schedulePreview();
+    });
+
+    document.getElementById('cornerBtn').addEventListener('click', (e) => {
+      roundedCorners = !roundedCorners;
+      e.target.classList.toggle('active', roundedCorners);
+      e.target.textContent = roundedCorners ? '3 mm corners' : 'Sharp 90°';
+      cornerAlphaMask = buildCardMask(roundedCorners, 0);
+      cachedInnerClipKey = null;
+      schedulePreview();
+    });
+
+    document.getElementById('contrast').addEventListener('input', (e) => {
+      updateBarFill(e.target, 'contrastFill');
+      document.getElementById('contrastReadout').textContent = parseFloat(e.target.value).toFixed(2) + '×';
+      schedulePreview();
+    });
+
+    document.getElementById('brightness').addEventListener('input', (e) => {
+      updateBarFill(e.target, 'brightFill');
+      const v = parseInt(e.target.value, 10);
+      document.getElementById('brightReadout').textContent = (v >= 0 ? '+' : '') + v;
+      schedulePreview();
+    });
+
+    document.getElementById('borderMm').addEventListener('input', (e) => {
+      updateBarFill(e.target, 'borderFill');
+      document.getElementById('borderReadout').textContent = parseFloat(e.target.value).toFixed(2) + ' mm';
+      schedulePreview();
+    });
+
+    document.getElementById('colorDark').addEventListener('input', schedulePreview);
+    document.getElementById('colorLight').addEventListener('input', schedulePreview);
+
+    // ================= PRINT SETTINGS =================
+    function printGeometry() {
+      const flh = Card3MF.clampNum(parseFloat(document.getElementById('flhNum').value), 0.20, 0.04, 0.60);
+      const lh = Card3MF.clampNum(parseFloat(document.getElementById('lhNum').value), 0.20, 0.04, 0.40);
+      const target = Card3MF.clampNum(parseFloat(document.getElementById('thNum').value), 0.40, 0.12, 5.0);
+      const s = Card3MF.snapCardLayers(flh, lh, target, true);
+      return {
+        flh,
+        lh,
+        target,
+        layers: s.totalLayers,
+        engraveLayers: s.engraveLayers,
+        baseLayers: s.baseLayers,
+        snapped: s.totalMm
+      };
+    }
+
+    function bindPair(rangeId, numId, fillId) {
+      const r = document.getElementById(rangeId);
+      const n = document.getElementById(numId);
+      if (!r || !n) return;
+      r.addEventListener('input', () => {
+        n.value = parseFloat(r.value).toFixed(2);
+        updateBarFill(r, fillId);
+        refreshPrintReadouts();
+      });
+      n.addEventListener('input', () => {
+        const v = parseFloat(n.value);
+        if (isNaN(v)) return;
+        r.value = Math.min(Math.max(v, parseFloat(r.min)), parseFloat(r.max));
+        updateBarFill(r, fillId);
+        refreshPrintReadouts();
+      });
+    }
+    bindPair('firstLayerHeight', 'flhNum', 'flhFill');
+    bindPair('layerHeight', 'lhNum', 'lhFill');
+    bindPair('thickness', 'thNum', 'thFill');
+
+    document.querySelectorAll('.nozzle-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        nozzleMm = parseFloat(btn.dataset.nozzle);
+        document.querySelectorAll('.nozzle-opt').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('nozzleReadout').textContent = nozzleMm.toFixed(2) + ' mm';
+        cachedInnerClipKey = null;
+        schedulePreview();
+      });
+    });
+
+    refreshPrintReadouts();
+
+    async function compile3mfClientSide(gray, params) {
+      const worker = getExportWorker();
+      if (worker) {
+        return new Promise((resolve, reject) => {
+          const id = nextJobId++;
+          pendingJobs.set(id, { resolve, reject });
+          const buf = gray.buffer;
+          worker.postMessage(
+            { id, grayBuffer: buf, params, width: Card3MF.WORK_W, height: Card3MF.WORK_H },
+            [buf]
+          );
+        });
+      }
+      await new Promise((r) => setTimeout(r, 20));
+      return Card3MF.generateVector3mf(gray, params, Card3MF.WORK_W, Card3MF.WORK_H);
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      if (!loadedImage) return;
+      const btn = document.getElementById('exportBtn');
+      btn.disabled = true;
+      btn.textContent = 'Compiling 3MF…';
+      showExportError('');
+
+      try {
+        const g = printGeometry();
+        const params = {
+          threshold: parseInt(document.getElementById('threshold').value, 10),
+          contrast: parseFloat(document.getElementById('contrast').value),
+          brightness: parseFloat(document.getElementById('brightness').value),
+          invert: invertColors,
+          border_mm: parseFloat(document.getElementById('borderMm').value),
+          rounded: roundedCorners,
+          color_dark: document.getElementById('colorDark').value,
+          color_light: document.getElementById('colorLight').value,
+          nozzle_mm: nozzleMm,
+          first_layer_mm: g.flh,
+          layer_height_mm: g.lh,
+          thickness_mm: g.target,
+          face_down: true
+        };
+
+        const hiResGray = renderCroppedGrayscale(loadedImage, Card3MF.WORK_W, Card3MF.WORK_H);
+        const { zipBytes, filename } = await compile3mfClientSide(hiResGray, params);
+
+        const blob = new Blob([zipBytes], { type: 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showExportError(`3MF compilation failed: ${err && err.message ? err.message : err}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Export 3MF Model';
+      }
+    });
+  </script>
+</body>
+
+</html>
