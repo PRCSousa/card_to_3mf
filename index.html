@@ -21,6 +21,9 @@
       --bg-subtle: #fafafa;
       --bg-surface: rgba(255, 255, 255, 0.84);
       --bg-glass: rgba(255, 255, 255, 0.76);
+      --surface-elevated: rgba(255, 255, 255, 0.92);
+      --surface-hover: rgba(17, 17, 17, 0.045);
+      --shadow-elevated: 0 10px 28px rgba(17, 17, 17, 0.08), 0 1px 3px rgba(17, 17, 17, 0.04);
       --ink: #111111;
       --ink-secondary: #34343a;
       --muted: #686870;
@@ -51,6 +54,9 @@
       --bg-subtle: #121216;
       --bg-surface: rgba(18, 18, 22, 0.82);
       --bg-glass: rgba(11, 11, 13, 0.78);
+      --surface-elevated: rgba(18, 18, 22, 0.92);
+      --surface-hover: rgba(244, 244, 246, 0.07);
+      --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.52), 0 1px 3px rgba(0, 0, 0, 0.3);
       --ink: #f4f4f6;
       --ink-secondary: #c7c7cf;
       --muted: #8c8c96;
@@ -72,6 +78,9 @@
         --bg-subtle: #121216;
         --bg-surface: rgba(18, 18, 22, 0.82);
         --bg-glass: rgba(11, 11, 13, 0.78);
+        --surface-elevated: rgba(18, 18, 22, 0.92);
+        --surface-hover: rgba(244, 244, 246, 0.07);
+        --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.52), 0 1px 3px rgba(0, 0, 0, 0.3);
         --ink: #f4f4f6;
         --ink-secondary: #c7c7cf;
         --muted: #8c8c96;
@@ -217,7 +226,15 @@
       padding: clamp(1rem, 2.2vw, 1.45rem) var(--page-gutter);
     }
 
+    .wordmark-group {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+
     .wordmark {
+      display: block;
       font-family: var(--font-display);
       font-size: 0.96875rem;
       font-weight: 600;
@@ -229,6 +246,43 @@
 
     .wordmark:hover {
       opacity: 0.65;
+    }
+
+    .wordmark-crumb {
+      position: absolute;
+      left: 100%;
+      top: 0;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .wordmark-crumb::before {
+      content: "\200b";
+      font-family: var(--font-display);
+      font-size: 0.96875rem;
+      font-weight: 600;
+      line-height: 1;
+      width: 0;
+    }
+
+    .wordmark-sep {
+      font-family: var(--font-display);
+      color: var(--hairline-strong);
+      font-size: 0.875rem;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .wordmark-sub {
+      font-family: var(--font-display);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: -0.02em;
+      line-height: 1;
     }
 
     .site-header-right {
@@ -262,6 +316,167 @@
       text-decoration-thickness: 1.5px;
       text-underline-offset: 6px;
       text-decoration-color: var(--ink);
+    }
+
+    .nav-dropdown {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .nav-dropdown-trigger {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      line-height: inherit;
+      cursor: pointer;
+    }
+
+    .nav-dropdown-trigger.is-active {
+      text-decoration: none;
+    }
+
+    .nav-dropdown-trigger.is-active > span {
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 6px;
+      text-decoration-color: var(--ink);
+    }
+
+    .nav-dropdown.is-open .nav-dropdown-trigger {
+      color: var(--ink);
+    }
+
+    .nav-dropdown-chevron {
+      flex-shrink: 0;
+      opacity: 0.72;
+      transform: translateY(0.5px);
+      transition: transform 0.22s var(--ease-out), opacity 0.2s ease;
+    }
+
+    .nav-dropdown-trigger:hover .nav-dropdown-chevron,
+    .nav-dropdown.is-open .nav-dropdown-chevron {
+      opacity: 1;
+    }
+
+    .nav-dropdown.is-open .nav-dropdown-chevron {
+      transform: translateY(0.5px) rotate(180deg);
+    }
+
+    .nav-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 0.65rem);
+      right: 0;
+      z-index: 30;
+      min-width: 235px;
+      max-width: calc(100vw - 2 * var(--page-gutter));
+      padding: 0.35rem;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-elevated);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-elevated);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition:
+        opacity 0.18s var(--ease-out),
+        transform 0.18s var(--ease-out),
+        visibility 0s linear 0.18s,
+        background-color 0.35s var(--ease-out),
+        border-color 0.35s var(--ease-out);
+    }
+
+    .nav-dropdown-menu::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -0.75rem;
+      height: 0.75rem;
+    }
+
+    .nav-dropdown.is-open .nav-dropdown-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition:
+        opacity 0.18s var(--ease-out),
+        transform 0.18s var(--ease-out),
+        visibility 0s linear 0s,
+        background-color 0.35s var(--ease-out),
+        border-color 0.35s var(--ease-out);
+    }
+
+    .nav-dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 5px;
+      color: var(--ink);
+      transition: background-color 0.16s ease;
+    }
+
+    .nav-dropdown-item:hover,
+    .nav-dropdown-item:focus-visible {
+      background-color: var(--surface-hover);
+    }
+
+    .nav-dropdown-item:focus-visible {
+      outline-offset: -1.5px;
+    }
+
+    .nav-dropdown-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+
+    .nav-dropdown-item-title {
+      font-family: var(--font-display);
+      font-size: 0.835rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .nav-dropdown-item-desc {
+      font-size: 0.74rem;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .nav-dropdown-item-arrow {
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      transition: transform 0.2s var(--ease-out), color 0.16s ease;
+    }
+
+    .nav-dropdown-item:hover .nav-dropdown-item-arrow,
+    .nav-dropdown-item:focus-visible .nav-dropdown-item-arrow {
+      color: var(--ink);
+      transform: translateX(2px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-dropdown-chevron,
+      .nav-dropdown-menu,
+      .nav-dropdown-item-arrow {
+        transition: none;
+      }
     }
 
     .theme-dot {
@@ -894,12 +1109,30 @@
     }
 
     @media (max-width: 600px) {
+      .site-header-inner {
+        gap: 0.9rem;
+      }
+
       .site-header-right {
-        gap: 1.15rem;
+        gap: 1rem;
       }
 
       .site-nav {
-        gap: 0.95rem;
+        gap: 0.8rem;
+      }
+
+      .wordmark-crumb {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .site-nav {
+        gap: 0.65rem;
+      }
+
+      .site-nav-link {
+        font-size: 0.8rem;
       }
     }
   </style>
@@ -911,12 +1144,38 @@
   <div class="page-shell">
     <header class="site-header" data-site-header>
       <div class="site-header-inner">
-        <a class="wordmark" href="https://prcsousa.github.io/">prcsousa</a>
+        <div class="wordmark-group">
+          <a class="wordmark" href="https://prcsousa.github.io/">prcsousa</a>
+          <span class="wordmark-crumb" aria-hidden="true">
+            <span class="wordmark-sep">/</span>
+            <span class="wordmark-sub">Card to 3MF</span>
+          </span>
+        </div>
         <div class="site-header-right">
           <nav class="site-nav" aria-label="Primary navigation">
             <a href="https://prcsousa.github.io/" class="site-nav-link">Profile</a>
             <a href="https://prcsousa.github.io/projects.html" class="site-nav-link">Projects</a>
             <a href="https://prcsousa.github.io/blog.html" class="site-nav-link">Blog</a>
+            <div class="nav-dropdown" data-nav-dropdown>
+              <button type="button" class="site-nav-link nav-dropdown-trigger is-active" data-nav-dropdown-trigger
+                aria-expanded="false" aria-controls="nav-tools-menu">
+                <span>Tools</span>
+                <svg class="nav-dropdown-chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                  <path d="M2.5 4.25L6 7.75L9.5 4.25" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div id="nav-tools-menu" class="nav-dropdown-menu" data-nav-dropdown-menu aria-label="Tools"
+                aria-hidden="true">
+                <a href="https://prcsousa.github.io/card_to_3mf/" class="nav-dropdown-item" aria-current="page">
+                  <span class="nav-dropdown-item-main">
+                    <span class="nav-dropdown-item-title">Card to 3MF</span>
+                    <span class="nav-dropdown-item-desc">3D-printable cards</span>
+                  </span>
+                  <span class="nav-dropdown-item-arrow" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
           </nav>
           <button type="button" class="theme-dot" data-theme-toggle aria-label="Switch to dark theme"
             aria-pressed="false"></button>
@@ -1222,6 +1481,140 @@
         window.addEventListener('scroll', () => {
           if (!raf) { raf = true; requestAnimationFrame(update); }
         }, { passive: true });
+      }
+
+      const dropdownNodes = document.querySelectorAll('[data-nav-dropdown]');
+      if (dropdownNodes.length) {
+        const controllers = [];
+        const closeOthers = (except) => {
+          controllers.forEach((ctrl) => {
+            if (ctrl !== except && ctrl.isOpen()) ctrl.close();
+          });
+        };
+
+        dropdownNodes.forEach((dropdown) => {
+          const trigger = dropdown.querySelector('[data-nav-dropdown-trigger]');
+          const menu = dropdown.querySelector('[data-nav-dropdown-menu]');
+          if (!trigger || !menu) return;
+
+          let open = false;
+          let pinned = false;
+          let closeTimer = null;
+
+          const clearCloseTimer = () => {
+            if (closeTimer) {
+              window.clearTimeout(closeTimer);
+              closeTimer = null;
+            }
+          };
+
+          const getItems = () => Array.from(menu.querySelectorAll('a[href], button:not([disabled])'));
+
+          const setOpen = (nextOpen, options) => {
+            clearCloseTimer();
+            if (nextOpen) {
+              closeOthers(controller);
+              open = true;
+              pinned = Boolean(options && options.pin);
+              dropdown.classList.add('is-open');
+              trigger.setAttribute('aria-expanded', 'true');
+              menu.setAttribute('aria-hidden', 'false');
+            } else {
+              open = false;
+              pinned = false;
+              dropdown.classList.remove('is-open');
+              trigger.setAttribute('aria-expanded', 'false');
+              menu.setAttribute('aria-hidden', 'true');
+            }
+          };
+
+          const focusItem = (index) => {
+            const items = getItems();
+            if (!items.length) return;
+            void menu.offsetHeight;
+            let targetIndex = index < 0 ? items.length + index : index;
+            targetIndex = ((targetIndex % items.length) + items.length) % items.length;
+            items[targetIndex].focus();
+          };
+
+          const controller = {
+            isOpen: () => open,
+            close: () => setOpen(false),
+            contains: (node) => dropdown.contains(node)
+          };
+          controllers.push(controller);
+
+          trigger.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (open && pinned) setOpen(false);
+            else setOpen(true, { pin: true });
+          });
+
+          dropdown.addEventListener('pointerenter', (event) => {
+            if (event.pointerType !== 'mouse') return;
+            clearCloseTimer();
+            if (!open) setOpen(true, { pin: false });
+          });
+
+          dropdown.addEventListener('pointerleave', (event) => {
+            if (event.pointerType !== 'mouse' || pinned) return;
+            clearCloseTimer();
+            closeTimer = window.setTimeout(() => {
+              if (!pinned) setOpen(false);
+            }, 140);
+          });
+
+          trigger.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setOpen(true, { pin: true });
+              focusItem(0);
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setOpen(true, { pin: true });
+              focusItem(-1);
+            }
+          });
+
+          menu.addEventListener('keydown', (event) => {
+            const items = getItems();
+            if (!items.length) return;
+            const currentIndex = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              focusItem(currentIndex + 1);
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              focusItem(currentIndex - 1);
+            } else if (event.key === 'Home') {
+              event.preventDefault();
+              focusItem(0);
+            } else if (event.key === 'End') {
+              event.preventDefault();
+              focusItem(-1);
+            }
+          });
+
+          dropdown.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && open) {
+              event.preventDefault();
+              setOpen(false);
+              trigger.focus();
+            }
+          });
+
+          dropdown.addEventListener('focusout', (event) => {
+            if (open && event.relatedTarget && !dropdown.contains(event.relatedTarget)) {
+              setOpen(false);
+            }
+          });
+        });
+
+        document.addEventListener('click', (event) => {
+          controllers.forEach((ctrl) => {
+            if (ctrl.isOpen() && !ctrl.contains(event.target)) ctrl.close();
+          });
+        });
       }
     })();
 
