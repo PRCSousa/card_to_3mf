@@ -1,0 +1,8 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local reference copy of personal site (do not commit)
+prcsousa.github.io/
